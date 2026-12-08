@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vanguard BioStock &amp; EHS — LabCommons Biosafety &amp; Reagent Peer</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" style="background:#b45309">VB</div>
+          <div>
+            <div class="brand-title">Vanguard BioStock &amp; EHS</div>
+            <div class="brand-sub">Campus Biosafety Clearance &amp; Reagent Stockroom &bull; Open Agentic Web Peer</div>
+          </div>
+        </div>
+        <nav class="peer-pills" aria-label="LabCommons federation peers">
+          <a class="pill" id="link-desk" href="http://127.0.0.1:8080/">Researcher Desk</a>
+          <a class="pill" id="link-facility" href="http://localhost:8081/">Core Facility</a>
+          <span class="pill active">Biosafety Stockroom (This Site)</span>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <div>
+          <h1>Reagent Stockroom &amp; Deterministic Biosafety Clearance</h1>
+          <p>
+            Independent EHS compliance and campus reagent inventory peer. Verifies reagent stock,
+            BSL room compatibility, chemical co-handling hazards, and PPE mandates in deterministic
+            TypeScript — callable by any Open Agentic Website.
+          </p>
+          <div class="hero-badges">
+            <span class="badge badge-ok">Bridge Reads: Public (*)</span>
+            <span class="badge badge-warn">Deterministic EHS Engine</span>
+            <span class="badge">Zero-Key + BYOK</span>
+          </div>
+        </div>
+        <div class="mono" style="text-align:right">
+          <div>Network: <strong>vanguard_biosafety_stockroom</strong></div>
+          <div><a href="./agent-manifest.json">agent-manifest.json</a></div>
+          <div><a href="./vanguard_biosafety_stockroom.network.json">vanguard_biosafety_stockroom.network.json</a></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Campus Reagent &amp; Consumable Inventory</h2>
+          <span class="muted">Real-time stock counts, storage conditions, and GHS/BSL classifications</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Reagent / Kit</th>
+                <th>BSL</th>
+                <th>Storage</th>
+                <th>Unit Price</th>
+                <th>In Stock</th>
+                <th>Hazards / Controls</th>
+              </tr>
+            </thead>
+            <tbody id="reagent-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header">
+            <h2>Deterministic Biosafety Clearance Checker</h2>
+          </div>
+          <form id="clearance-form" class="form-grid">
+            <div class="field">
+              <label>Select Reagents for Experiment</label>
+              <div id="reagent-checkboxes" style="display:grid;gap:6px"></div>
+            </div>
+            <div class="field">
+              <label for="facility-bsl-select">Target Facility Room BSL Rating</label>
+              <select id="facility-bsl-select">
+                <option value="1">BSL-1 Facility Room</option>
+                <option value="2" selected>BSL-2 Facility Room</option>
+              </select>
+            </div>
+            <div id="clearance-preview" class="trace-item"></div>
+            <div class="field">
+              <label for="hold-researcher">Researcher Name (for demo hold only)</label>
+              <input id="hold-researcher" type="text" placeholder="Dr. Maya Lin" />
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary">Place Demo Reagent Hold</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>Confirmed Demo Reagent Holds</h2>
+            <span class="muted">SHA-256 verifiable EHS receipts</span>
+          </div>
+          <div id="holds-list" class="trace-list">
+            <div class="muted">No demo reagent holds placed yet in this tab.</div>
+          </div>
+        </section>
+      </div>
+
+      <section class="assistant-section" id="assistant-section">
+        <div class="card-header">
+          <h2>Ask Vanguard BioStock &amp; EHS Assistant</h2>
+          <span class="badge">Open Agentic Web Runtime (BYOK)</span>
+        </div>
+        <p id="assistant-status" class="assistant-status">Loading Open Agentic Web browser runtime...</p>
+        <div id="agent-app"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div>Vanguard BioStock &amp; EHS &bull; Part of <strong>LabCommons</strong> (Open Agentic Web Challenge)</div>
+      <div>Demo data only &bull; Always follow official institutional EHS SOPs</div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

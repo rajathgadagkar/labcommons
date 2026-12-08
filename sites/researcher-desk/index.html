@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LabCommons — Federated Open Agentic Web for University Research Labs</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">LC</div>
+          <div>
+            <div class="brand-title">LabCommons Researcher Desk</div>
+            <div class="brand-sub">Privacy-First Federated Experiment Planner &bull; Open Agentic Web Hub</div>
+          </div>
+        </div>
+        <nav class="peer-pills" aria-label="LabCommons federation peers">
+          <span class="pill active">Researcher Desk (This Site)</span>
+          <a class="pill" id="link-facility" href="http://localhost:8081/" target="_blank" rel="noopener">Helios Core Facility &#8599;</a>
+          <a class="pill" id="link-stockroom" href="http://[::1]:8082/" target="_blank" rel="noopener">Vanguard BioStock &#8599;</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <div>
+          <h1>Plan Cross-Lab Experiments Without Leaking Unpublished Science</h1>
+          <p>
+            Keep your unpublished hypothesis, grant ID, and private budget ceiling strictly inside
+            browser-local <code>sly_data</code>. LabCommons coordinates across independent university
+            peer sites — <strong>Helios Core Facility</strong> and <strong>Vanguard BioStock &amp; EHS</strong> —
+            only after explicit Consent Cards, with deterministic safety/budget verification and
+            SHA-256 verifiable plan receipts.
+          </p>
+          <div class="hero-badges">
+            <span class="badge badge-ok">3-Origin Federation</span>
+            <span class="badge badge-warn">Deny-by-Default sly_data</span>
+            <span class="badge">Zero-Key Workbench + BYOK</span>
+            <span class="badge">Web Crypto SHA-256 Receipts</span>
+          </div>
+        </div>
+        <div class="mono" style="text-align:right">
+          <div>Network: <strong>labcommons_desk</strong></div>
+          <div><a href="./agent-manifest.json">agent-manifest.json</a></div>
+          <div><a href="./labcommons_desk.network.json">labcommons_desk.network.json</a></div>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header">
+            <h2>1. Private Browser Vault (<code>sly_data</code>)</h2>
+            <span class="badge badge-warn">Never Leaves Tab</span>
+          </div>
+          <p class="muted" style="margin-top:0">
+            Protected by a deterministic egress firewall. Partner sites and external agents never see these fields.
+          </p>
+          <div class="sly-box form-grid">
+            <div class="field">
+              <label for="sly-hypothesis">Unpublished Hypothesis / Manuscript Note</label>
+              <textarea id="sly-hypothesis" rows="2">Knockout of Novel Kinase X sensitizes glioblastoma organoids to low-dose thermal stress.</textarea>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="sly-grant">Internal Grant ID</label>
+                <input id="sly-grant" type="text" value="NIH-R01-CA298114" />
+              </div>
+              <div class="field">
+                <label for="sly-budget">Private Budget Cap (USD)</label>
+                <input id="sly-budget" type="number" min="50" max="50000" value="450" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="sly-email">PI Email (kept strictly local)</label>
+              <input id="sly-email" type="email" value="maya.lin@biomed.edu" />
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button type="button" id="test-egress-btn" class="btn btn-secondary btn-sm">Test Egress Firewall</button>
+              <span id="egress-test-result" class="muted"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>2. Experiment Protocol &amp; Federated Check</h2>
+            <span class="badge badge-ok">Zero-Key Live Mode</span>
+          </div>
+          <form id="planner-form" class="form-grid">
+            <div class="field">
+              <label for="preset-select">Quick Experiment Preset</label>
+              <select id="preset-select"></select>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="plan-instrument">Target Instrument (Helios Core)</label>
+                <select id="plan-instrument">
+                  <option value="confocal-lsm980">Zeiss LSM 980 Confocal (BSL-2)</option>
+                  <option value="cryo-em-titan">Titan Krios Cryo-EM (BSL-1)</option>
+                  <option value="gpu-h100-node">8x NVIDIA H100 GPU Node (BSL-1)</option>
+                  <option value="qpcr-quantstudio">QuantStudio 7 Pro qPCR (BSL-2)</option>
+                  <option value="mass-spec-orbitrap">Orbitrap Exploris 480 MS (BSL-1)</option>
+                  <option value="flow-cytometer-aria">BD FACSAria Cell Sorter (BSL-2)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="plan-hours">Session Duration (hours)</label>
+                <input id="plan-hours" type="number" min="1" max="12" value="3" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="plan-reagents">Reagent SKUs (comma-separated, verified by Vanguard BioStock)</label>
+              <input id="plan-reagents" type="text" value="crispr-cas9-rnp, dapi-stain-1mg" />
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button type="submit" class="btn btn-primary">Run Cross-Origin Federated Check</button>
+              <button type="button" id="seal-receipt-btn" class="btn btn-secondary" disabled>Seal SHA-256 Plan Receipt</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <section class="card" id="federation-results-card">
+        <div class="card-header">
+          <h2>3. Live Cross-Origin Federation Trace &amp; Verifiable Receipt</h2>
+          <span class="muted">Real CORS probes to peer manifests + deterministic safety &amp; budget evaluation</span>
+        </div>
+        <div id="federation-summary" class="muted">
+          Select an experiment preset above and click <strong>Run Cross-Origin Federated Check</strong> to verify live peers, biosafety clearance, and local budget headroom.
+        </div>
+        <ul id="federation-trace" class="trace-list" style="margin-top:14px"></ul>
+        <div id="receipt-container" style="margin-top:16px"></div>
+      </section>
+
+      <section class="assistant-section" id="assistant-section">
+        <div class="card-header">
+          <h2>4. Open Agentic Web Multi-Agent Assistant (BYOK)</h2>
+          <span class="badge">2-Agent Network + 2 Cross-Origin Peers</span>
+        </div>
+        <p id="assistant-status" class="assistant-status">Loading Open Agentic Web browser runtime...</p>
+        <div id="agent-app"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div><strong>LabCommons</strong> &bull; Built for the Open Agentic Web Challenge (Cognizant AI Lab, MIT NANDA, Mozilla, AWS)</div>
+      <div>100% browser-native &bull; Open Source (MIT)</div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

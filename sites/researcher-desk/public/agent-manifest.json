@@ -1,0 +1,83 @@
+{
+  "brand": "LabCommons Researcher Assistant",
+  "networks": [
+    {
+      "name": "labcommons_desk",
+      "front_man": "experiment_coordinator",
+      "hocon": "./labcommons_desk.network.json",
+      "description": "Privacy-first university experiment planner that coordinates with Helios Core Facility and Vanguard BioStock & EHS across origins while keeping unpublished hypotheses, grant IDs, and budget caps inside browser-local sly_data.",
+      "tags": [
+        "agentified-website",
+        "labcommons",
+        "federation",
+        "science"
+      ],
+      "sample_queries": [
+        "Plan a 3-hour Zeiss LSM 980 confocal session with crispr-cas9-rnp and dapi-stain-1mg, check biosafety clearance, and verify if it fits my private budget.",
+        "Can I combine trizol-reagent and lentiviral-pkg-mix for a 2-hour qPCR run?",
+        "Compare academic hourly rates for BSL-2 instruments at Helios Core Facility.",
+        "Reserve a 3-hour slot on confocal-lsm980 at Helios Core Facility for my CRISPR run."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081",
+    "http://[::1]:8082"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the federated LabCommons peer sites in allowed_peers (Helios Core Facility and Vanguard BioStock & EHS) after the visitor agrees on a Consent Card."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "labcommons_desk",
+    "front_man": "experiment_coordinator",
+    "available": false,
+    "reason": "Static Open Agentic Web bundle; callable via browser Action Bridge."
+  },
+  "theme": {
+    "primary": "#1d4ed8"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "labcommons_desk",
+        "front_man": "experiment_coordinator",
+        "aliases": [
+          "labcommons_desk",
+          "experiment_coordinator"
+        ],
+        "url": "labcommons_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_workspace_state",
+      "check_local_budget",
+      "seal_experiment_plan"
+    ]
+  }
+}

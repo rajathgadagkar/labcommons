@@ -1,0 +1,80 @@
+{
+  "brand": "Helios Core Facility Assistant",
+  "networks": [
+    {
+      "name": "helios_core_facility",
+      "front_man": "facility_coordinator",
+      "hocon": "./helios_core_facility.network.json",
+      "description": "Check shared research instrument availability, BSL ratings, academic/external hourly quotes, and place demo slot reservations at Helios Core Facility.",
+      "tags": [
+        "agentified-website",
+        "labcommons",
+        "science"
+      ],
+      "sample_queries": [
+        "Which instruments support BSL-2 experiments and what are their academic hourly rates?",
+        "Quote 3 hours on the Zeiss LSM 980 confocal microscope for a BSL-2 academic run.",
+        "Can I run a BSL-2 experiment on the Titan Krios Cryo-EM?",
+        "Show me open slots for the 8x H100 GPU compute node."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Answers directly from Helios Core Facility deterministic tools and shares read-only catalog/quote actions with any Open Agentic Web peer."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "helios_core_facility",
+    "front_man": "facility_coordinator",
+    "available": false,
+    "reason": "Static Open Agentic Web bundle; callable via browser Action Bridge."
+  },
+  "theme": {
+    "primary": "#0f766e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "helios_core_facility",
+        "front_man": "facility_coordinator",
+        "aliases": [
+          "helios_core_facility",
+          "facility_coordinator"
+        ],
+        "url": "helios_core_facility"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_facility_catalog",
+      "check_slot_quote",
+      "reserve_instrument_slot",
+      "reserve_slot_window"
+    ]
+  }
+}

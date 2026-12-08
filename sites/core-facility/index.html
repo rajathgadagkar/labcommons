@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Helios Core Facility — LabCommons Instrumentation &amp; Compute</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" style="background:#0f766e">HC</div>
+          <div>
+            <div class="brand-title">Helios Core Facility</div>
+            <div class="brand-sub">Shared University Instrumentation &amp; GPU Compute &bull; Open Agentic Web Peer</div>
+          </div>
+        </div>
+        <nav class="peer-pills" aria-label="LabCommons federation peers">
+          <a class="pill" id="link-desk" href="http://127.0.0.1:8080/">Researcher Desk</a>
+          <span class="pill active">Core Facility (This Site)</span>
+          <a class="pill" id="link-stockroom" href="http://[::1]:8082/">Biosafety Stockroom</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <div>
+          <h1>Shared Research Instruments &amp; Compute Nodes</h1>
+          <p>
+            Public, machine-readable core facility catalog with deterministic academic rate quoting,
+            BSL room ratings, and cross-origin booking windows. Callable by any Open Agentic Web
+            researcher desk via our public Action Bridge.
+          </p>
+          <div class="hero-badges">
+            <span class="badge badge-ok">Bridge Reads: Public (*)</span>
+            <span class="badge">Writes: Origin-Isolated Window</span>
+            <span class="badge">Zero-Key + BYOK</span>
+          </div>
+        </div>
+        <div class="mono" style="text-align:right">
+          <div>Network: <strong>helios_core_facility</strong></div>
+          <div><a href="./agent-manifest.json">agent-manifest.json</a></div>
+          <div><a href="./helios_core_facility.network.json">helios_core_facility.network.json</a></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Available Core Instruments</h2>
+          <span class="muted">Live deterministic catalog &bull; Academic &amp; external rates in USD</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Instrument</th>
+                <th>Category</th>
+                <th>Max BSL</th>
+                <th>Academic Rate</th>
+                <th>Setup Fee</th>
+                <th>Open Windows</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-header">
+            <h2>Instant Deterministic Quote &amp; Demo Booking</h2>
+          </div>
+          <form id="quote-form" class="form-grid">
+            <div class="field">
+              <label for="inst-select">Instrument</label>
+              <select id="inst-select" name="instrumentId"></select>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="slot-select">Available Slot</label>
+                <select id="slot-select" name="slot"></select>
+              </div>
+              <div class="field">
+                <label for="hours-input">Duration (hours)</label>
+                <input id="hours-input" name="hours" type="number" min="1" max="12" value="3" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="tier-select">Rate Tier</label>
+                <select id="tier-select" name="rateTier">
+                  <option value="academic">Academic / University</option>
+                  <option value="external">External / Industry</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="bsl-select">Experiment BSL Level</label>
+                <select id="bsl-select" name="requiredBsl">
+                  <option value="1">BSL-1 (Standard)</option>
+                  <option value="2">BSL-2 (Moderate biohazard)</option>
+                  <option value="3">BSL-3 (High containment)</option>
+                </select>
+              </div>
+            </div>
+            <div id="quote-preview" class="trace-item"></div>
+            <div class="field">
+              <label for="researcher-name">Researcher Name (for demo reservation only)</label>
+              <input id="researcher-name" name="researcherName" type="text" placeholder="Dr. Maya Lin" />
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <button type="submit" class="btn btn-primary">Reserve Demo Slot</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>Confirmed Demo Reservations</h2>
+            <span class="muted">SHA-256 verifiable in-tab receipts</span>
+          </div>
+          <div id="reservations-list" class="trace-list">
+            <div class="muted">No demo reservations placed yet in this tab.</div>
+          </div>
+        </section>
+      </div>
+
+      <section class="assistant-section" id="assistant-section">
+        <div class="card-header">
+          <h2>Ask Helios Core Facility Assistant</h2>
+          <span class="badge">Open Agentic Web Runtime (BYOK)</span>
+        </div>
+        <p id="assistant-status" class="assistant-status">Loading Open Agentic Web browser runtime...</p>
+        <div id="agent-app"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div>Helios Core Facility &bull; Part of <strong>LabCommons</strong> (Open Agentic Web Challenge)</div>
+      <div>Demo data only &bull; No real equipment is booked or billed</div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

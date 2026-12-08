@@ -1,0 +1,20 @@
+{
+  "name": "labcommons",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LabCommons — Federated Open Agentic Web for University Research Labs, Core Facilities, and Biosafety Stockrooms",
+  "scripts": {
+    "build:sites": "vite build --config sites/researcher-desk/vite.config.ts && vite build --config sites/core-facility/vite.config.ts && vite build --config sites/biosafety-stockroom/vite.config.ts",
+    "build:networks": "node scripts/build-all-networks.mjs",
+    "build": "npm run build:sites && npm run build:networks",
+    "check": "node scripts/build-all-networks.mjs --check",
+    "serve": "node scripts/serve-all.mjs",
+    "check:partners": "node scripts/check-all-partners.mjs",
+    "configure-origins": "node scripts/configure-origins.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.0.11"
+  }
+}

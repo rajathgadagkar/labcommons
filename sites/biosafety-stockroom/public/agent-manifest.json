@@ -1,0 +1,80 @@
+{
+  "brand": "Vanguard BioStock & EHS Assistant",
+  "networks": [
+    {
+      "name": "vanguard_biosafety_stockroom",
+      "front_man": "biosafety_officer",
+      "hocon": "./vanguard_biosafety_stockroom.network.json",
+      "description": "Check campus reagent inventory, run deterministic BSL & chemical incompatibility clearance checks, and place demo stockroom holds.",
+      "tags": [
+        "agentified-website",
+        "labcommons",
+        "biosafety"
+      ],
+      "sample_queries": [
+        "Check biosafety clearance for crispr-cas9-rnp and dapi-stain-1mg in a BSL-2 facility.",
+        "Can I combine trizol-reagent and lentiviral-pkg-mix in the same workflow?",
+        "Which reagents are in stock and require BSL-2 containment?",
+        "What PPE and engineering controls are required for Cryo-EM liquid nitrogen?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Answers from Vanguard BioStock & EHS deterministic biosafety tools and shares read-only catalog/clearance checks with any Open Agentic Web peer."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "vanguard_biosafety_stockroom",
+    "front_man": "biosafety_officer",
+    "available": false,
+    "reason": "Static Open Agentic Web bundle; callable via browser Action Bridge."
+  },
+  "theme": {
+    "primary": "#b45309"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "vanguard_biosafety_stockroom",
+        "front_man": "biosafety_officer",
+        "aliases": [
+          "vanguard_biosafety_stockroom",
+          "biosafety_officer"
+        ],
+        "url": "vanguard_biosafety_stockroom"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_stockroom_catalog",
+      "verify_biosafety_clearance",
+      "request_reagent_hold",
+      "request_hold_window"
+    ]
+  }
+}
