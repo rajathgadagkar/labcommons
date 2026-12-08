@@ -26,8 +26,8 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "http://localhost:8081",
-    "http://[::1]:8082"
+    "https://labcommons-facility.rajathgadagkar.workers.dev",
+    "https://labcommons-stockroom.rajathgadagkar.workers.dev"
   ],
   "peer_policy": {
     "mode": "closed",

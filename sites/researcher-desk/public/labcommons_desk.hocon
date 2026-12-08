@@ -21,8 +21,8 @@
     },
 
     "link_labels": {
-        "http://localhost:8081/helios_core_facility": "Helios Core Facility",
-        "http://[::1]:8082/vanguard_biosafety_stockroom": "Vanguard BioStock & EHS"
+        "https://labcommons-facility.rajathgadagkar.workers.dev/helios_core_facility": "Helios Core Facility",
+        "https://labcommons-stockroom.rajathgadagkar.workers.dev/vanguard_biosafety_stockroom": "Vanguard BioStock & EHS"
     },
 
     "commondefs": {
@@ -75,8 +75,8 @@ How to work:
 """,
             "tools": [
                 "budget_compliance_auditor",
-                "http://localhost:8081/helios_core_facility",
-                "http://[::1]:8082/vanguard_biosafety_stockroom"
+                "https://labcommons-facility.rajathgadagkar.workers.dev/helios_core_facility",
+                "https://labcommons-stockroom.rajathgadagkar.workers.dev/vanguard_biosafety_stockroom"
             ]
         },
         {

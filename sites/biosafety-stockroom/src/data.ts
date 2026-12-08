@@ -249,7 +249,7 @@ class StockroomStore {
     }
     const reference = makeReference("VBS");
     const createdAt = new Date().toISOString();
-    const origin = typeof window !== "undefined" ? window.location.origin : "http://[::1]:8082";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://labcommons-stockroom.rajathgadagkar.workers.dev";
     const receipt = await createReceipt({
       kind: "reagent_hold",
       issuer: "Vanguard BioStock & EHS",

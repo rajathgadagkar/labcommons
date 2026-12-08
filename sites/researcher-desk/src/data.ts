@@ -12,8 +12,8 @@ export interface ExperimentPreset {
 }
 
 export const PEER_ORIGINS = {
-  facility: "http://localhost:8081",
-  stockroom: "http://[::1]:8082",
+  facility: "https://labcommons-facility.rajathgadagkar.workers.dev",
+  stockroom: "https://labcommons-stockroom.rajathgadagkar.workers.dev",
 };
 
 export const EXPERIMENT_PRESETS: ExperimentPreset[] = [
@@ -139,7 +139,7 @@ class DeskStore {
     const receipt = await createReceipt({
       kind: "experiment_plan",
       issuer: "LabCommons Researcher Planning Desk",
-      origin: typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1:8080",
+      origin: typeof window !== "undefined" ? window.location.origin : "https://labcommons.rajathgadagkar.workers.dev",
       reference: makeReference("LCP"),
       issuedAt: new Date().toISOString(),
       prevHash,

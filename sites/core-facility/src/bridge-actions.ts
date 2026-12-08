@@ -8,7 +8,7 @@ interface ActionRegistry {
 const INSTRUMENT_IDS = INSTRUMENTS.map((i) => i.id);
 
 // Allowed exact origins for cross-origin write windows (updated by scripts/configure-origins.mjs for production).
-const WRITE_CALLERS = ["http://127.0.0.1:8080"];
+const WRITE_CALLERS = ["https://labcommons.rajathgadagkar.workers.dev"];
 
 export function registerActions(actions: ActionRegistry): void {
   actions.register({

@@ -208,7 +208,7 @@ class FacilityStore {
     }
     const reference = makeReference("HCF");
     const createdAt = new Date().toISOString();
-    const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:8081";
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://labcommons-facility.rajathgadagkar.workers.dev";
     const receipt = await createReceipt({
       kind: "instrument_reservation",
       issuer: "Helios Core Facility",
