@@ -119,6 +119,41 @@ async function runZeroKeyFederatedCheck() {
   const combinedCostUsd = facilityQuoteUsd + reagentCostUsd;
   const budgetAudit = deskStore.checkLocalBudget(combinedCostUsd);
 
+  // Update Live SVG Federation Topology Map
+  const setSvgText = (id: string, text: string, color: string) => {
+    const el = document.querySelector<SVGTextElement>(`#${id}`);
+    if (el) {
+      el.textContent = text;
+      el.setAttribute("fill", color);
+    }
+  };
+  const setSvgStroke = (id: string, color: string) => {
+    const el = document.querySelector<SVGElement>(`#${id}`);
+    if (el) el.setAttribute("stroke", color);
+  };
+
+  setSvgText("svg-sly-status", egress1.allowed && egress2.allowed ? "0 LEAKS (ISOLATED)" : "EGRESS BLOCKED", "#047857");
+  setSvgText(
+    "svg-budget-status",
+    budgetAudit.withinBudget ? `WITHIN CAP ($${combinedCostUsd})` : `OVER CAP ($${combinedCostUsd})`,
+    budgetAudit.withinBudget ? "#047857" : "#b91c1c"
+  );
+  setSvgText(
+    "svg-facility-status",
+    `${peerFacility.liveCorsOk ? "LIVE CORS OK" : "FALLBACK"} • $${facilityQuoteUsd} USD (BSL-${inst.maxBsl})`,
+    peerFacility.liveCorsOk ? "#047857" : "#b45309"
+  );
+  setSvgStroke("svg-edge-facility", peerFacility.liveCorsOk ? "#047857" : "#b45309");
+
+  const stockColor = bslStatus === "BLOCKED" ? "#b91c1c" : bslStatus === "CONDITIONAL" ? "#b45309" : "#047857";
+  setSvgText(
+    "svg-stock-status",
+    `${bslStatus} • $${reagentCostUsd} USD (${peerStockroom.liveCorsOk ? "LIVE CORS OK" : "FALLBACK"})`,
+    stockColor
+  );
+  setSvgStroke("svg-edge-stock", stockColor);
+  setSvgStroke("svg-stock-box", stockColor);
+
   const plan: FederatedPlanState = {
     instrumentId,
     hours,
@@ -207,9 +242,20 @@ function renderReceipt(receipt: SignedReceipt) {
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
         <button type="button" id="verify-ok-btn" class="btn btn-secondary btn-sm">Re-Verify Integrity</button>
         <button type="button" id="tamper-test-btn" class="btn btn-secondary btn-sm">Simulate 1-Byte Tamper</button>
+        <button type="button" id="download-receipt-btn" class="btn btn-secondary btn-sm">Download Receipt JSON</button>
       </div>
     </div>
   `;
+
+  container.querySelector("#download-receipt-btn")?.addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${receipt.payload.reference}.receipt.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
 
   container.querySelector("#verify-ok-btn")?.addEventListener("click", async () => {
     const check = await verifyReceipt(receipt);
