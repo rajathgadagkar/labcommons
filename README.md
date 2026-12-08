@@ -6,11 +6,11 @@ Built for the **Open Agentic Web Challenge** (Cognizant AI Lab, MIT Media Lab NA
 
 **LabCommons** is a 3-origin federated Open Agentic Web ecosystem where university researchers plan cross-lab experiments **without leaking unpublished hypotheses, grant IDs, PI emails, or private budget ceilings** to external platforms.
 
-| Site | Network | Local Origin | Role & Shared Bridge Actions |
+| Site | Network | Live HTTPS Origin | Role & Shared Bridge Actions |
 | --- | --- | --- | --- |
-| **LabCommons Researcher Desk** | `labcommons_desk` (2-agent network) | `http://127.0.0.1:8080` | Keeps unpublished science & budget cap in browser-local `sly_data`; calls partner sites after Consent Cards; audits local budget fit; seals Web Crypto SHA-256 plan receipts. |
-| **Helios Core Facility** | `helios_core_facility` | `http://localhost:8081` | Public instrument/GPU catalog (`get_facility_catalog`, `check_slot_quote`, `callerOrigins: ["*"]`) + origin-isolated demo booking window (`reserve_slot_window`). |
-| **Vanguard BioStock & EHS** | `vanguard_biosafety_stockroom` | `http://[::1]:8082` | Public reagent inventory & deterministic biosafety/chemical incompatibility engine (`get_stockroom_catalog`, `verify_biosafety_clearance`, `callerOrigins: ["*"]`) + origin-isolated hold window (`request_hold_window`). |
+| **LabCommons Researcher Desk** | `labcommons_desk` (2-agent network) | https://labcommons.rajathgadagkar.workers.dev/ | Keeps unpublished science & budget cap in browser-local `sly_data`; calls partner sites after Consent Cards; audits local budget fit; seals Web Crypto SHA-256 plan receipts. |
+| **Helios Core Facility** | `helios_core_facility` | https://labcommons-facility.rajathgadagkar.workers.dev/ | Public instrument/GPU catalog (`get_facility_catalog`, `check_slot_quote`, `callerOrigins: ["*"]`) + origin-isolated demo booking window (`reserve_slot_window`). |
+| **Vanguard BioStock & EHS** | `vanguard_biosafety_stockroom` | https://labcommons-stockroom.rajathgadagkar.workers.dev/ | Public reagent inventory & deterministic biosafety/chemical incompatibility engine (`get_stockroom_catalog`, `verify_biosafety_clearance`, `callerOrigins: ["*"]`) + origin-isolated hold window (`request_hold_window`). |
 
 ## Key Highlights
 
