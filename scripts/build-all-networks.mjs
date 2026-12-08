@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = resolve(import.meta.dirname, "..");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const buildScript = resolve(root, "scripts/oaw/scripts/build_network.mjs");
 const isCheck = process.argv.includes("--check");
 
