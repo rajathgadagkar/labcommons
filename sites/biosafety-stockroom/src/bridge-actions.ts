@@ -1,5 +1,6 @@
 import { createReceipt, makeReference } from "../../../packages/shared/src/crypto";
 import { REAGENTS, stockroomStore, verifyBiosafetyClearance } from "./data";
+import { lookupPubChemHazard } from "./pubchem";
 
 interface ActionRegistry {
   register(def: Record<string, unknown>): void;
@@ -48,6 +49,24 @@ export function registerActions(actions: ActionRegistry): void {
       },
     },
     execute: (args: { skus: string[]; facilityMaxBsl: number }) => verifyBiosafetyClearance(args),
+  });
+
+  actions.register({
+    name: "lookup_pubchem_hazard",
+    description:
+      "Query the live NIH PubChem PUG-REST API for any chemical's molecular properties and GHS hazard statements. Public read-only bridge action.",
+    effect: "read",
+    availability: "bridge",
+    callerOrigins: ["*"],
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["chemicalName"],
+      properties: {
+        chemicalName: { type: "string", minLength: 1, maxLength: 100 },
+      },
+    },
+    execute: (args: { chemicalName: string }) => lookupPubChemHazard(args.chemicalName),
   });
 
   actions.register({

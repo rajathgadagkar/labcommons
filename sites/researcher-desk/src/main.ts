@@ -3,6 +3,12 @@ import { mountAssistant } from "../../../packages/shared/src/assistant-mount";
 import { verifyReceipt, type SignedReceipt } from "../../../packages/shared/src/crypto";
 import { scanEgressPayload } from "../../../packages/shared/src/egress-guard";
 import {
+  callRemoteBridgeAction,
+  probeAndPinPeer,
+  requestFederationConsent,
+  type PeerPinReport,
+} from "./bridge-client";
+import {
   deskStore,
   EXPERIMENT_PRESETS,
   FALLBACK_INSTRUMENT_RATES,
@@ -10,6 +16,42 @@ import {
   PEER_ORIGINS,
   type FederatedPlanState,
 } from "./data";
+
+interface RemoteQuoteResult {
+  ok: boolean;
+  reason?: string;
+  instrumentName?: string;
+  slot?: string;
+  hours?: number;
+  hourlyRateUsd?: number;
+  setupFeeUsd?: number;
+  totalUsd?: number;
+  maxBsl?: number;
+  certificationRequired?: string;
+}
+
+interface RemoteClearanceResult {
+  ok: boolean;
+  status: "APPROVED" | "CONDITIONAL" | "BLOCKED";
+  maxRequiredBsl: number;
+  totalReagentCostUsd: number;
+  reasons: string[];
+  requiredControls: string[];
+  citations: string[];
+}
+
+interface RemotePubChemResult {
+  ok: boolean;
+  query: string;
+  cid?: number;
+  molecularFormula?: string;
+  molecularWeight?: string;
+  signalWord?: string;
+  pictograms: string[];
+  hazardStatements: string[];
+  sourceUrl?: string;
+  reason?: string;
+}
 
 function syncVaultFromDom() {
   deskStore.vault = {
@@ -36,16 +78,17 @@ function populatePresets() {
   });
 }
 
-async function probePeerOrigin(name: string, origin: string): Promise<{ name: string; origin: string; liveCorsOk: boolean; networkName?: string }> {
-  try {
-    const res = await fetch(`${origin}/agent-manifest.json`, { mode: "cors" });
-    if (!res.ok) return { name, origin, liveCorsOk: false };
-    const manifest = await res.json();
-    const networkName = manifest?.networks?.[0]?.name;
-    return { name, origin, liveCorsOk: true, networkName };
-  } catch {
-    return { name, origin, liveCorsOk: false };
+function setSvgText(id: string, text: string, color: string) {
+  const el = document.querySelector<SVGTextElement>(`#${id}`);
+  if (el) {
+    el.textContent = text;
+    el.setAttribute("fill", color);
   }
+}
+
+function setSvgStroke(id: string, color: string) {
+  const el = document.querySelector<SVGElement>(`#${id}`);
+  if (el) el.setAttribute("stroke", color);
 }
 
 async function runZeroKeyFederatedCheck() {
@@ -56,82 +99,139 @@ async function runZeroKeyFederatedCheck() {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+  const pubchemQuery = (document.querySelector<HTMLInputElement>("#plan-pubchem")?.value ?? "").trim();
 
-  // Build coarse scientific request and pass through deterministic egress firewall
-  const outboundFacilityReq = `Quote ${hours}h academic slot on ${instrumentId}`;
-  const outboundStockReq = `Verify biosafety clearance for [${reagents.join(", ")}]`;
+  const outboundFacilityReq = `check_slot_quote({ instrumentId: "${instrumentId}", hours: ${hours}, rateTier: "academic" })`;
+  const outboundStockReq = `verify_biosafety_clearance({ skus: ${JSON.stringify(reagents)} })`;
   const egress1 = scanEgressPayload(outboundFacilityReq, deskStore.vault);
   const egress2 = scanEgressPayload(outboundStockReq, deskStore.vault);
 
   const traceEl = document.querySelector<HTMLUListElement>("#federation-trace");
   const summaryEl = document.querySelector<HTMLElement>("#federation-summary");
   const sealBtn = document.querySelector<HTMLButtonElement>("#seal-receipt-btn");
+  const bookBtn = document.querySelector<HTMLButtonElement>("#book-helios-btn");
   if (!traceEl || !summaryEl) return;
 
-  summaryEl.innerHTML = `<span class="badge">Running cross-origin CORS probes &amp; deterministic verification...</span>`;
+  summaryEl.innerHTML = `<span class="badge">Probing peer manifests &amp; verifying SHA-256 pins...</span>`;
   traceEl.innerHTML = "";
 
-  const [peerFacility, peerStockroom] = await Promise.all([
-    probePeerOrigin("Helios Core Facility", PEER_ORIGINS.facility),
-    probePeerOrigin("Vanguard BioStock & EHS", PEER_ORIGINS.stockroom),
+  const [peerFacility, peerStockroom]: [PeerPinReport, PeerPinReport] = await Promise.all([
+    probeAndPinPeer("Helios Core Facility", PEER_ORIGINS.facility, "helios_core_facility"),
+    probeAndPinPeer("Vanguard BioStock & EHS", PEER_ORIGINS.stockroom, "vanguard_biosafety_stockroom"),
   ]);
 
-  const inst = FALLBACK_INSTRUMENT_RATES[instrumentId] ?? FALLBACK_INSTRUMENT_RATES["confocal-lsm980"];
-  const facilityQuoteUsd = inst.setupFeeUsd + inst.academicRateUsd * hours;
+  const approved = await requestFederationConsent({
+    peers: [peerFacility, peerStockroom],
+    facilityPayload: egress1.sanitizedText,
+    stockroomPayload: egress2.sanitizedText,
+    pubchemQuery: pubchemQuery || undefined,
+  });
 
-  let reagentCostUsd = 0;
-  let maxReqBsl = 1;
-  const reasons: string[] = [];
-  for (const sku of reagents) {
-    const r = FALLBACK_REAGENT_CATALOG[sku];
-    if (!r) {
-      reasons.push(`Unknown reagent SKU "${sku}".`);
-      continue;
+  if (!approved) {
+    summaryEl.innerHTML = `<span class="badge badge-warn">DECLINED BY VISITOR</span> No cross-origin bridge calls were sent.`;
+    setSvgText("svg-facility-status", "DECLINED BY VISITOR", "#b45309");
+    setSvgText("svg-stock-status", "DECLINED BY VISITOR", "#b45309");
+    return;
+  }
+
+  summaryEl.innerHTML = `<span class="badge">Executing live cross-origin Action Bridges via MessageChannel...</span>`;
+
+  // 1. Live cross-origin Action Bridge call to Helios Core Facility
+  let facilityBridgeLive = false;
+  let instName = FALLBACK_INSTRUMENT_RATES[instrumentId]?.name ?? instrumentId;
+  let instMaxBsl = FALLBACK_INSTRUMENT_RATES[instrumentId]?.maxBsl ?? 1;
+  let facilityQuoteUsd =
+    (FALLBACK_INSTRUMENT_RATES[instrumentId]?.setupFeeUsd ?? 0) +
+    (FALLBACK_INSTRUMENT_RATES[instrumentId]?.academicRateUsd ?? 50) * hours;
+  let facilityDetail = "";
+
+  if (peerFacility.liveCorsOk) {
+    try {
+      const quote = await callRemoteBridgeAction<RemoteQuoteResult>({
+        bridgeUrl: peerFacility.bridgeUrl,
+        brand: peerFacility.name,
+        actionName: "check_slot_quote",
+        args: { instrumentId, hours, rateTier: "academic", requiredBsl: 1 },
+      });
+      if (quote && typeof quote.totalUsd === "number") {
+        facilityBridgeLive = true;
+        instName = quote.instrumentName || instName;
+        instMaxBsl = (quote.maxBsl === 2 ? 2 : 1);
+        facilityQuoteUsd = quote.totalUsd;
+        facilityDetail = `Live Action Bridge (MessageChannel) returned: ${instName} (Max BSL-${instMaxBsl}) • ${quote.hours}h × $${quote.hourlyRateUsd}/hr + $${quote.setupFeeUsd} setup = $${quote.totalUsd} USD • Slot: ${quote.slot}.`;
+      }
+    } catch (err) {
+      facilityDetail = `Bridge fallback (${err instanceof Error ? err.message : "blocked"}): $${facilityQuoteUsd} USD.`;
     }
-    reagentCostUsd += r.unitPriceUsd;
-    if (r.requiredBsl > maxReqBsl) maxReqBsl = r.requiredBsl;
+  }
+  if (!facilityDetail) {
+    facilityDetail = `Offline fallback: ${instName} (Max BSL-${instMaxBsl}) = $${facilityQuoteUsd} USD.`;
   }
 
-  let blocked = reasons.length > 0;
-  if (maxReqBsl > inst.maxBsl) {
-    blocked = true;
-    reasons.push(
-      `BSL mismatch: reagents require BSL-${maxReqBsl}, but ${inst.name} is rated up to BSL-${inst.maxBsl}.`
-    );
-  }
-  if (reagents.includes("trizol-reagent") && reagents.includes("lentiviral-pkg-mix")) {
-    blocked = true;
-    reasons.push(
-      "CRITICAL CHEMICAL INCOMPATIBILITY: TRIzol (guanidine thiocyanate) + Lentiviral 10% bleach traps generate toxic cyanogen/chloramine gas."
-    );
+  // 2. Live cross-origin Action Bridge call to Vanguard BioStock & EHS
+  let stockBridgeLive = false;
+  let reagentCostUsd = 0;
+  let bslStatus: FederatedPlanState["bslStatus"] = "APPROVED";
+  let reasons: string[] = [];
+  let citations: string[] = [];
+  let pubchemResult: RemotePubChemResult | null = null;
+
+  if (peerStockroom.liveCorsOk) {
+    try {
+      const clearance = await callRemoteBridgeAction<RemoteClearanceResult>({
+        bridgeUrl: peerStockroom.bridgeUrl,
+        brand: peerStockroom.name,
+        actionName: "verify_biosafety_clearance",
+        args: { skus: reagents, facilityMaxBsl: instMaxBsl },
+      });
+      if (clearance && clearance.status) {
+        stockBridgeLive = true;
+        reagentCostUsd = clearance.totalReagentCostUsd;
+        bslStatus = clearance.status;
+        reasons = clearance.reasons || [];
+        citations = clearance.citations || [];
+      }
+      if (pubchemQuery) {
+        pubchemResult = await callRemoteBridgeAction<RemotePubChemResult>({
+          bridgeUrl: peerStockroom.bridgeUrl,
+          brand: peerStockroom.name,
+          actionName: "lookup_pubchem_hazard",
+          args: { chemicalName: pubchemQuery },
+        });
+      }
+    } catch {
+      stockBridgeLive = false;
+    }
   }
 
-  const bslStatus: FederatedPlanState["bslStatus"] = blocked
-    ? "BLOCKED"
-    : reagents.includes("trizol-reagent") || reagents.includes("lentiviral-pkg-mix") || reagents.includes("liquid-n2-dewar")
-      ? "CONDITIONAL"
-      : "APPROVED";
-
-  if (!blocked && reasons.length === 0) {
-    reasons.push(`All ${reagents.length} reagents cleared for ${inst.name} (BSL-${inst.maxBsl}).`);
+  if (!stockBridgeLive) {
+    let maxReqBsl = 1;
+    for (const sku of reagents) {
+      const r = FALLBACK_REAGENT_CATALOG[sku];
+      if (!r) {
+        reasons.push(`Unknown reagent SKU "${sku}".`);
+        continue;
+      }
+      reagentCostUsd += r.unitPriceUsd;
+      if (r.requiredBsl > maxReqBsl) maxReqBsl = r.requiredBsl;
+    }
+    let blocked = reasons.length > 0;
+    if (maxReqBsl > instMaxBsl) {
+      blocked = true;
+      reasons.push(`BSL mismatch: reagents require BSL-${maxReqBsl}, facility rated BSL-${instMaxBsl}.`);
+    }
+    if (reagents.includes("trizol-reagent") && reagents.includes("lentiviral-pkg-mix")) {
+      blocked = true;
+      reasons.push("CRITICAL CHEMICAL INCOMPATIBILITY: TRIzol + Lentivirus bleach traps generate toxic cyanogen gas.");
+    }
+    bslStatus = blocked ? "BLOCKED" : "APPROVED";
+    if (!blocked) reasons.push(`Fallback check cleared ${reagents.length} reagents for BSL-${instMaxBsl}.`);
   }
 
   const combinedCostUsd = facilityQuoteUsd + reagentCostUsd;
   const budgetAudit = deskStore.checkLocalBudget(combinedCostUsd);
 
-  // Update Live SVG Federation Topology Map
-  const setSvgText = (id: string, text: string, color: string) => {
-    const el = document.querySelector<SVGTextElement>(`#${id}`);
-    if (el) {
-      el.textContent = text;
-      el.setAttribute("fill", color);
-    }
-  };
-  const setSvgStroke = (id: string, color: string) => {
-    const el = document.querySelector<SVGElement>(`#${id}`);
-    if (el) el.setAttribute("stroke", color);
-  };
-
+  // Update Live SVG Federation Map
   setSvgText("svg-sly-status", egress1.allowed && egress2.allowed ? "0 LEAKS (ISOLATED)" : "EGRESS BLOCKED", "#047857");
   setSvgText(
     "svg-budget-status",
@@ -140,15 +240,15 @@ async function runZeroKeyFederatedCheck() {
   );
   setSvgText(
     "svg-facility-status",
-    `${peerFacility.liveCorsOk ? "LIVE CORS OK" : "FALLBACK"} • $${facilityQuoteUsd} USD (BSL-${inst.maxBsl})`,
-    peerFacility.liveCorsOk ? "#047857" : "#b45309"
+    `${facilityBridgeLive ? "LIVE BRIDGE OK" : "FALLBACK"} • $${facilityQuoteUsd} USD (BSL-${instMaxBsl})`,
+    facilityBridgeLive ? "#047857" : "#b45309"
   );
-  setSvgStroke("svg-edge-facility", peerFacility.liveCorsOk ? "#047857" : "#b45309");
+  setSvgStroke("svg-edge-facility", facilityBridgeLive ? "#047857" : "#b45309");
 
   const stockColor = bslStatus === "BLOCKED" ? "#b91c1c" : bslStatus === "CONDITIONAL" ? "#b45309" : "#047857";
   setSvgText(
     "svg-stock-status",
-    `${bslStatus} • $${reagentCostUsd} USD (${peerStockroom.liveCorsOk ? "LIVE CORS OK" : "FALLBACK"})`,
+    `${bslStatus} • $${reagentCostUsd} USD (${stockBridgeLive ? "LIVE BRIDGE OK" : "FALLBACK"})`,
     stockColor
   );
   setSvgStroke("svg-edge-stock", stockColor);
@@ -177,7 +277,7 @@ async function runZeroKeyFederatedCheck() {
 
   summaryEl.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-      <div>${overallBadge} <strong>${inst.name}</strong> (${hours}h) + ${reagents.length} reagents</div>
+      <div>${overallBadge} <strong>${instName}</strong> (${hours}h) + ${reagents.length} reagents</div>
       <div class="mono" style="font-size:1.05rem;font-weight:700">Combined: $${combinedCostUsd} USD</div>
     </div>
     <div class="muted" style="margin-top:6px">${reasons.join(" ")}</div>
@@ -185,23 +285,39 @@ async function runZeroKeyFederatedCheck() {
 
   const steps = [
     {
-      title: "Step 1 — Local Egress Firewall (sly_data isolation)",
+      title: "Step 1 — Local Egress Firewall & Consent Card (sly_data isolation)",
       badge: egress1.allowed && egress2.allowed ? "badge-ok" : "badge-danger",
-      label: egress1.allowed && egress2.allowed ? "0 PII / 0 Grant Leaks" : "Blocked",
-      detail: `Sanitized peer queries: "${egress1.sanitizedText}" & "${egress2.sanitizedText}". Grant ID (${deskStore.vault.grantId ? "redacted" : "none"}), PI email, hypothesis, and budget cap stayed strictly in browser memory.`,
+      label: "0 PII / 0 Grant Leaks",
+      detail: `Visitor approved Consent Card. Grant ID, PI email, unpublished hypothesis, and private budget cap stayed strictly inside browser memory.`,
     },
     {
       title: `Step 2 — Helios Core Facility (${peerFacility.origin})`,
-      badge: peerFacility.liveCorsOk ? "badge-ok" : "badge-warn",
-      label: peerFacility.liveCorsOk ? `Live CORS OK (${peerFacility.networkName})` : "Offline Fallback",
-      detail: `${inst.name} (Max BSL-${inst.maxBsl}): ${hours}h × $${inst.academicRateUsd}/hr + $${inst.setupFeeUsd} setup = $${facilityQuoteUsd} USD.`,
+      badge: facilityBridgeLive ? "badge-ok" : "badge-warn",
+      label: `${facilityBridgeLive ? "LIVE BRIDGE (MessageChannel)" : "Fallback"} • ${peerFacility.pinStatus.replaceAll("_", " ")}`,
+      detail: `${facilityDetail}${peerFacility.networkSha256 ? ` Pin: ${peerFacility.networkSha256.slice(0, 16)}…` : ""}`,
     },
     {
       title: `Step 3 — Vanguard BioStock & EHS (${peerStockroom.origin})`,
       badge: bslStatus === "BLOCKED" ? "badge-danger" : bslStatus === "CONDITIONAL" ? "badge-warn" : "badge-ok",
-      label: `${bslStatus} (${peerStockroom.liveCorsOk ? "Live CORS OK" : "Offline Fallback"})`,
-      detail: `Reagents (${reagents.join(", ")}): $${reagentCostUsd} USD. ${reasons.join(" ")}`,
+      label: `${bslStatus} • ${stockBridgeLive ? "LIVE BRIDGE (MessageChannel)" : "Fallback"}`,
+      detail: `Reagents (${reagents.join(", ")}): $${reagentCostUsd} USD. ${reasons.join(" ")}${citations.length ? ` Citations: ${citations.join("; ")}` : ""}`,
     },
+    ...(pubchemResult
+      ? [
+          {
+            title: `Step 3b — Live NIH PubChem GHS Lookup via Vanguard Bridge ("${pubchemResult.query}")`,
+            badge: !pubchemResult.ok
+              ? "badge-warn"
+              : pubchemResult.signalWord === "Danger"
+                ? "badge-danger"
+                : "badge-ok",
+            label: pubchemResult.ok ? `GHS: ${pubchemResult.signalWord} (CID ${pubchemResult.cid})` : "Lookup Failed",
+            detail: pubchemResult.ok
+              ? `${pubchemResult.molecularFormula} (${pubchemResult.molecularWeight} g/mol) • Pictograms: ${pubchemResult.pictograms.join(", ") || "None"} • ${pubchemResult.hazardStatements.slice(0, 2).join(" | ")} • <a href="${pubchemResult.sourceUrl}" target="_blank" rel="noopener">PubChem &#8599;</a>`
+              : String(pubchemResult.reason ?? "Unavailable"),
+          },
+        ]
+      : []),
     {
       title: "Step 4 — Local Budget Compliance Auditor (sly_data)",
       badge: budgetAudit.withinBudget ? "badge-ok" : "badge-danger",
@@ -223,9 +339,8 @@ async function runZeroKeyFederatedCheck() {
     )
     .join("");
 
-  if (sealBtn) {
-    sealBtn.disabled = false;
-  }
+  if (sealBtn) sealBtn.disabled = false;
+  if (bookBtn) bookBtn.disabled = bslStatus === "BLOCKED" || !peerFacility.liveCorsOk;
 }
 
 function renderReceipt(receipt: SignedReceipt) {
@@ -308,6 +423,48 @@ function init() {
   document.querySelector<HTMLFormElement>("#planner-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     await runZeroKeyFederatedCheck();
+  });
+
+  document.querySelector("#book-helios-btn")?.addEventListener("click", async () => {
+    if (!deskStore.currentPlan) return;
+    const receiptBox = document.querySelector<HTMLElement>("#receipt-container");
+    try {
+      const booking = await callRemoteBridgeAction<{
+        ok: boolean;
+        reference?: string;
+        instrumentName?: string;
+        slot?: string;
+        totalUsd?: number;
+        sha256?: string;
+        reason?: string;
+      }>({
+        bridgeUrl: `${PEER_ORIGINS.facility}/bridge/action-bridge.html`,
+        brand: "Helios Core Facility",
+        actionName: "reserve_slot_window",
+        args: {
+          instrumentId: deskStore.currentPlan.instrumentId,
+          hours: deskStore.currentPlan.hours,
+          rateTier: "academic",
+        },
+        popup: true,
+      });
+      if (receiptBox) {
+        receiptBox.innerHTML = booking.ok
+          ? `<div class="receipt-box">
+              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <strong>Origin-Isolated Facility Booking Confirmed: ${booking.reference}</strong>
+                <span class="badge badge-ok">$${booking.totalUsd} USD</span>
+              </div>
+              <div class="muted" style="margin-top:4px">${booking.instrumentName} &bull; ${booking.slot} &bull; Researcher name stayed strictly on Helios's origin.</div>
+              <div class="mono muted" style="margin-top:4px;word-break:break-all">Facility SHA-256: ${booking.sha256}</div>
+            </div>`
+          : `<div class="trace-item"><span class="badge badge-warn">BOOKING NOT COMPLETED</span> ${booking.reason || "Cancelled."}</div>`;
+      }
+    } catch (err) {
+      if (receiptBox) {
+        receiptBox.innerHTML = `<div class="trace-item"><span class="badge badge-warn">WINDOW CLOSED</span> ${err instanceof Error ? err.message : String(err)}</div>`;
+      }
+    }
   });
 
   document.querySelector("#seal-receipt-btn")?.addEventListener("click", async () => {

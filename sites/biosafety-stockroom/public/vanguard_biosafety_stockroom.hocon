@@ -60,6 +60,7 @@ You help researchers and partner agent websites check campus reagent inventory, 
 How to work:
 - Call website_get_stockroom_catalog to inspect SKUs, prices, stock levels, storage temps, and hazards.
 - Call website_verify_biosafety_clearance with exact SKUs and target facilityMaxBsl whenever asked whether a set of reagents is safe or cleared.
+- Call website_lookup_pubchem_hazard whenever asked about the GHS hazards, molecular formula, or safety classification of any chemical not in the stockroom catalog.
 - When called from a partner website and the visitor asks to hold reagents, call website_request_hold_window (never ask for their name or email in chat).
 - When running directly on the Vanguard BioStock & EHS page and the visitor asks to place a hold, ask for their name if missing and call website_request_reagent_hold.
 {cruse_rules}

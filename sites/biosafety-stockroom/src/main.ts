@@ -1,6 +1,7 @@
 import "../../../packages/shared/src/styles/base.css";
 import { mountAssistant } from "../../../packages/shared/src/assistant-mount";
 import { REAGENTS, stockroomStore, verifyBiosafetyClearance } from "./data";
+import { lookupPubChemHazard } from "./pubchem";
 
 function renderReagents() {
   const tbody = document.querySelector<HTMLTableSectionElement>("#reagent-tbody");
@@ -102,6 +103,35 @@ function init() {
   renderCheckboxes();
   updateClearancePreview();
   renderHolds();
+
+  document.querySelector<HTMLFormElement>("#pubchem-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.querySelector<HTMLInputElement>("#pubchem-input");
+    const out = document.querySelector<HTMLElement>("#pubchem-result");
+    if (!input || !out) return;
+    out.innerHTML = `<span class="badge">Querying live NIH PubChem PUG-REST...</span>`;
+    const res = await lookupPubChemHazard(input.value);
+    if (!res.ok) {
+      out.innerHTML = `<span class="badge badge-danger">NOT FOUND</span> ${res.reason}`;
+      return;
+    }
+    const sigClass = res.signalWord === "Danger" ? "badge-danger" : res.signalWord === "Warning" ? "badge-warn" : "badge-ok";
+    out.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <span class="badge ${sigClass}">GHS: ${res.signalWord}</span>
+          <strong>${res.query}</strong> <span class="mono muted">(CID ${res.cid} &bull; ${res.molecularFormula} &bull; ${res.molecularWeight} g/mol)</span>
+        </div>
+        <a href="${res.sourceUrl}" target="_blank" rel="noopener" class="mono">PubChem Source &#8599;</a>
+      </div>
+      ${res.pictograms.length ? `<div style="margin-top:6px"><strong>Pictograms:</strong> ${res.pictograms.join(" &bull; ")}</div>` : ""}
+      ${
+        res.hazardStatements.length
+          ? `<ul style="margin:6px 0 0 18px;padding:0;font-size:0.84rem">${res.hazardStatements.map((h) => `<li>${h}</li>`).join("")}</ul>`
+          : `<div class="muted" style="margin-top:6px">No GHS H-codes listed in PubChem summary; consult institutional SDS.</div>`
+      }
+    `;
+  });
 
   document.querySelector("#reagent-checkboxes")?.addEventListener("change", updateClearancePreview);
   document.querySelector("#facility-bsl-select")?.addEventListener("change", updateClearancePreview);

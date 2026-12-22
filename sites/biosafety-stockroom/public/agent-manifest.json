@@ -73,6 +73,7 @@
     "agentTools": [
       "get_stockroom_catalog",
       "verify_biosafety_clearance",
+      "lookup_pubchem_hazard",
       "request_reagent_hold",
       "request_hold_window"
     ]

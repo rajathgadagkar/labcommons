@@ -47,6 +47,23 @@
 
       <section class="card">
         <div class="card-header">
+          <h2>Live NIH PubChem Chemical Safety Lookup</h2>
+          <span class="badge badge-ok">Live NIH PubChem CORS API &bull; Zero Key</span>
+        </div>
+        <p class="muted" style="margin-top:0">
+          Query any chemical directly from NIH PubChem PUG-REST for live molecular data and GHS hazard classifications (also exposed to external peers via our Action Bridge).
+        </p>
+        <form id="pubchem-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <input id="pubchem-input" type="text" value="Chloroform" placeholder="e.g. Chloroform, Sodium Azide, Ethidium Bromide, DMSO" style="flex:1;min-width:240px;padding:9px 12px;border:1px solid var(--line-strong);border-radius:8px;font:inherit" />
+          <button type="submit" class="btn btn-primary">Query Live PubChem GHS</button>
+        </form>
+        <div id="pubchem-result" class="trace-item" style="margin-top:12px">
+          Enter any chemical name above and click <strong>Query Live PubChem GHS</strong>.
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
           <h2>Campus Reagent &amp; Consumable Inventory</h2>
           <span class="muted">Real-time stock counts, storage conditions, and GHS/BSL classifications</span>
         </div>

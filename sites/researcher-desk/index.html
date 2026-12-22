@@ -114,8 +114,13 @@
               <label for="plan-reagents">Reagent SKUs (comma-separated, verified by Vanguard BioStock)</label>
               <input id="plan-reagents" type="text" value="crispr-cas9-rnp, dapi-stain-1mg" />
             </div>
+            <div class="field">
+              <label for="plan-pubchem">Optional Extra Chemical for Live NIH PubChem GHS Lookup (via Vanguard Bridge)</label>
+              <input id="plan-pubchem" type="text" placeholder="e.g. Chloroform, Sodium Azide, DMSO" value="Chloroform" />
+            </div>
             <div style="display:flex;gap:10px;flex-wrap:wrap">
-              <button type="submit" class="btn btn-primary">Run Cross-Origin Federated Check</button>
+              <button type="submit" class="btn btn-primary">Run Live Cross-Origin Bridge Check</button>
+              <button type="button" id="book-helios-btn" class="btn btn-secondary" disabled>Book Slot on Helios Window &#8599;</button>
               <button type="button" id="seal-receipt-btn" class="btn btn-secondary" disabled>Seal SHA-256 Plan Receipt</button>
             </div>
           </form>

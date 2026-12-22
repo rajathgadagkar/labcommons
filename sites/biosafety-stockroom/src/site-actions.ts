@@ -1,4 +1,5 @@
 import { REAGENTS, stockroomStore, verifyBiosafetyClearance } from "./data";
+import { lookupPubChemHazard } from "./pubchem";
 
 interface ActionRegistry {
   register(def: Record<string, unknown>): void;
@@ -68,5 +69,21 @@ export function registerActions(actions: ActionRegistry): void {
     },
     execute: (args: { skus: string[]; facilityMaxBsl: number; researcherName: string }) =>
       stockroomStore.placeHold(args),
+  });
+
+  actions.register({
+    name: "lookup_pubchem_hazard",
+    description:
+      "Query the live NIH PubChem PUG-REST API for any chemical name to retrieve its molecular formula, molecular weight, GHS signal word, pictograms, H-code hazard statements, and official PubChem URL. Changes nothing.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["chemicalName"],
+      properties: {
+        chemicalName: { type: "string", minLength: 1, maxLength: 100 },
+      },
+    },
+    execute: (args: { chemicalName: string }) => lookupPubChemHazard(args.chemicalName),
   });
 }
