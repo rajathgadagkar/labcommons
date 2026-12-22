@@ -22,5 +22,5 @@
   Access-Control-Allow-Origin: *
   Content-Type: application/json; charset=utf-8
 
-/bridge/action-bridge.html
-  X-Frame-Options: ALLOWALL
+/bridge/*
+  Content-Security-Policy: frame-ancestors *

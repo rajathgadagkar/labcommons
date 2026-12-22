@@ -1,0 +1,36 @@
+{
+  "name": "LabCommons Researcher Planning Desk",
+  "description": "Privacy-first 2-agent university experiment planner that keeps unpublished hypotheses, grant IDs, PI emails, and private budget caps in browser-local sly_data while coordinating across Helios Core Facility and Vanguard BioStock & EHS.",
+  "url": "https://labcommons.rajathgadagkar.workers.dev/",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "LabCommons (Open Agentic Web Challenge)",
+    "url": "https://github.com/rajathgadagkar/labcommons"
+  },
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "browserNativeRuntime": true,
+    "openAgenticWebProfile": "0.3"
+  },
+  "authentication": {
+    "schemes": ["byok-browser"]
+  },
+  "skills": [
+    {
+      "id": "get_workspace_state",
+      "name": "Workspace Metadata & Federation Presets",
+      "description": "Returns public federation peers and experiment presets while strictly excluding sly_data."
+    },
+    {
+      "id": "check_local_budget",
+      "name": "Private Local Budget Headroom Audit",
+      "description": "Evaluates combined USD costs against browser-local budget cap without revealing the cap."
+    },
+    {
+      "id": "seal_experiment_plan",
+      "name": "ECDSA P-256 + SHA-256 Receipt Sealing",
+      "description": "Seals a verifiable experiment plan receipt with 1-byte tamper detection."
+    }
+  ]
+}

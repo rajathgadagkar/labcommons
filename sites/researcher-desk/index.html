@@ -45,6 +45,7 @@
           <div>Network: <strong>labcommons_desk</strong></div>
           <div><a href="./agent-manifest.json">agent-manifest.json</a></div>
           <div><a href="./labcommons_desk.network.json">labcommons_desk.network.json</a></div>
+          <div><a href="./.well-known/agent-card.json">/.well-known/agent-card.json</a></div>
         </div>
       </section>
 
@@ -78,8 +79,10 @@
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <button type="button" id="test-egress-btn" class="btn btn-secondary btn-sm">Test Egress Firewall</button>
-              <span id="egress-test-result" class="muted"></span>
+              <button type="button" id="test-ipi-btn" class="btn btn-secondary btn-sm">Simulate Prompt Injection</button>
+              <button type="button" id="test-drift-btn" class="btn btn-secondary btn-sm">Simulate Manifest Rug-Pull</button>
             </div>
+            <div id="egress-test-result" class="muted" style="font-size:0.84rem"></div>
           </div>
         </section>
 
@@ -186,6 +189,7 @@
           Select an experiment preset above and click <strong>Run Cross-Origin Federated Check</strong> to verify live peers, biosafety clearance, and local budget headroom.
         </div>
         <ul id="federation-trace" class="trace-list" style="margin-top:14px"></ul>
+        <div id="cost-chart-container" style="margin-top:16px"></div>
         <div id="receipt-container" style="margin-top:16px"></div>
       </section>
 

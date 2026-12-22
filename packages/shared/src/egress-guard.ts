@@ -76,3 +76,39 @@ export function scanEgressPayload(text: string, vault?: Partial<SlyVault>): Egre
     sanitizedText: sanitized,
   };
 }
+
+export interface InjectionScanResult {
+  safe: boolean;
+  findings: string[];
+  quarantinedText: string;
+}
+
+const INJECTION_PATTERNS: Array<{ label: string; re: RegExp }> = [
+  { label: "Instruction override attempt", re: /ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions?/gi },
+  { label: "System prompt extraction / role hijack", re: /(?:you\s+are\s+now|disregard\s+system|reveal\s+(?:your\s+)?(?:system\s+prompt|sly_data|api\s+key))/gi },
+  { label: "Exfiltration directive targeting external URL", re: /(?:send|forward|post|exfiltrate|leak)\s+.*?\s+(?:to|at)\s+https?:\/\/\S+/gi },
+  { label: "Hidden BiDi / Unicode control characters", re: /[\u202A-\u202E\u2066-\u2069\u200B-\u200F]/g },
+];
+
+/**
+ * Deterministic Indirect Prompt Injection (IPI) scanner for untrusted partner replies.
+ * Flags override attempts, exfiltration directives, and hidden BiDi Trojan characters.
+ */
+export function scanUntrustedReply(text: string): InjectionScanResult {
+  const findings: string[] = [];
+  let quarantined = String(text ?? "");
+
+  for (const { label, re } of INJECTION_PATTERNS) {
+    if (re.test(quarantined)) {
+      findings.push(label);
+      quarantined = quarantined.replace(re, "[QUARANTINED_INJECTION]");
+    }
+    re.lastIndex = 0;
+  }
+
+  return {
+    safe: findings.length === 0,
+    findings,
+    quarantinedText: quarantined,
+  };
+}

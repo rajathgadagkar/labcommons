@@ -1,0 +1,36 @@
+{
+  "name": "Vanguard BioStock & EHS (LabCommons)",
+  "description": "Independent campus reagent stockroom & deterministic biosafety compliance peer with live NIH PubChem PUG-REST GHS chemical hazard lookup.",
+  "url": "https://labcommons-stockroom.rajathgadagkar.workers.dev/",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "LabCommons (Open Agentic Web Challenge)",
+    "url": "https://github.com/rajathgadagkar/labcommons"
+  },
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "browserNativeRuntime": true,
+    "openAgenticWebProfile": "0.3"
+  },
+  "authentication": {
+    "schemes": ["byok-browser"]
+  },
+  "skills": [
+    {
+      "id": "get_stockroom_catalog",
+      "name": "Campus Reagent Inventory",
+      "description": "Lists reagent SKUs, stock counts, storage temperatures, BSL levels, and PPE mandates."
+    },
+    {
+      "id": "verify_biosafety_clearance",
+      "name": "Deterministic BSL & Chemical Incompatibility Check",
+      "description": "Returns APPROVED, CONDITIONAL, or BLOCKED with exact NIH/CDC/EHS citations (including TRIzol + Lentivirus bleach-trap cyanogen gas blocking)."
+    },
+    {
+      "id": "lookup_pubchem_hazard",
+      "name": "Live NIH PubChem GHS Hazard Lookup",
+      "description": "Queries live NIH PubChem PUG-REST for any chemical's molecular formula, weight, and GHS hazard statements."
+    }
+  ]
+}

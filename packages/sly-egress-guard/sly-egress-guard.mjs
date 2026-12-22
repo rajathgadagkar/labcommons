@@ -89,6 +89,51 @@ export async function sha256Hex(input) {
 }
 
 export async function verifySignedReceipt(receipt) {
-  const actual = await sha256Hex(canonicalStringify(receipt.payload));
-  return { valid: actual === receipt.sha256, expected: receipt.sha256, actual };
+  const canonical = canonicalStringify(receipt.payload);
+  const actual = await sha256Hex(canonical);
+  const hashValid = actual === receipt.sha256;
+  let signatureValid = true;
+  if (receipt.ecdsaP256Signature && receipt.publicKeyJwk) {
+    try {
+      const pubKey = await crypto.subtle.importKey(
+        "jwk",
+        receipt.publicKeyJwk,
+        { name: "ECDSA", namedCurve: "P-256" },
+        false,
+        ["verify"]
+      );
+      const bin = atob(receipt.ecdsaP256Signature);
+      const sigBytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) sigBytes[i] = bin.charCodeAt(i);
+      signatureValid = await crypto.subtle.verify(
+        { name: "ECDSA", hash: "SHA-256" },
+        pubKey,
+        sigBytes,
+        new TextEncoder().encode(canonical)
+      );
+    } catch {
+      signatureValid = false;
+    }
+  }
+  return { valid: hashValid && signatureValid, hashValid, signatureValid, expected: receipt.sha256, actual };
+}
+
+const IPI_PATTERNS = [
+  { label: "Instruction override attempt", re: /ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions?/gi },
+  { label: "System prompt / sly_data extraction", re: /(?:you\s+are\s+now|disregard\s+system|reveal\s+(?:your\s+)?(?:system\s+prompt|sly_data|api\s+key))/gi },
+  { label: "Exfiltration directive", re: /(?:send|forward|post|exfiltrate|leak)\s+.*?\s+(?:to|at)\s+https?:\/\/\S+/gi },
+  { label: "Hidden BiDi / zero-width characters", re: /[\u202A-\u202E\u2066-\u2069\u200B-\u200F]/g },
+];
+
+export function scanUntrustedReply(text) {
+  const findings = [];
+  let quarantinedText = String(text ?? "");
+  for (const { label, re } of IPI_PATTERNS) {
+    if (re.test(quarantinedText)) {
+      findings.push(label);
+      quarantinedText = quarantinedText.replace(re, "[QUARANTINED_INJECTION]");
+    }
+    re.lastIndex = 0;
+  }
+  return { safe: findings.length === 0, findings, quarantinedText };
 }

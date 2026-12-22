@@ -1,0 +1,36 @@
+{
+  "name": "Helios Core Facility (LabCommons)",
+  "description": "Independent university shared instrumentation & GPU compute peer providing deterministic BSL room checks, hourly rate quotes, and origin-isolated demo slot booking windows.",
+  "url": "https://labcommons-facility.rajathgadagkar.workers.dev/",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "LabCommons (Open Agentic Web Challenge)",
+    "url": "https://github.com/rajathgadagkar/labcommons"
+  },
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "browserNativeRuntime": true,
+    "openAgenticWebProfile": "0.3"
+  },
+  "authentication": {
+    "schemes": ["byok-browser"]
+  },
+  "skills": [
+    {
+      "id": "get_facility_catalog",
+      "name": "Shared Instrument & GPU Catalog",
+      "description": "Lists 6 university instruments with max BSL ratings, academic/external hourly rates, setup fees, and open slots."
+    },
+    {
+      "id": "check_slot_quote",
+      "name": "Deterministic Slot & BSL Quote",
+      "description": "Computes exact USD total and validates BSL room compatibility."
+    },
+    {
+      "id": "reserve_slot_window",
+      "name": "Origin-Isolated Slot Booking Window",
+      "description": "Opens a top-level confirmation window on Helios Core Facility's origin so researcher PII never crosses origins."
+    }
+  ]
+}

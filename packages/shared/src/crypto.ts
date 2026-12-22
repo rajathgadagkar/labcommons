@@ -1,6 +1,6 @@
 /**
- * Web Crypto SHA-256 hash-chained receipt utilities.
- * Zero external dependencies; runs 100% in the browser.
+ * Web Crypto SHA-256 + ECDSA P-256 cryptographic receipt signing & verification.
+ * Zero external dependencies; runs 100% in browser and Node 22+.
  */
 
 export interface LabReceiptPayload {
@@ -17,9 +17,36 @@ export interface LabReceiptPayload {
 export interface SignedReceipt {
   payload: LabReceiptPayload;
   sha256: string;
+  ecdsaP256Signature?: string;
+  publicKeyJwk?: JsonWebKey;
 }
 
-function canonicalStringify(value: unknown): string {
+let cachedKeyPair: CryptoKeyPair | null = null;
+
+async function getSigningKeyPair(): Promise<CryptoKeyPair> {
+  if (cachedKeyPair) return cachedKeyPair;
+  cachedKeyPair = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    true,
+    ["sign", "verify"]
+  );
+  return cachedKeyPair;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const binary = atob(b64);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+  return out;
+}
+
+export function canonicalStringify(value: unknown): string {
   if (value === null || typeof value !== "object") {
     return JSON.stringify(value);
   }
@@ -42,14 +69,54 @@ export async function sha256Hex(input: string): Promise<string> {
 export async function createReceipt(payload: LabReceiptPayload): Promise<SignedReceipt> {
   const canonical = canonicalStringify(payload);
   const sha256 = await sha256Hex(canonical);
-  return { payload, sha256 };
+  const kp = await getSigningKeyPair();
+  const sigBuf = await crypto.subtle.sign(
+    { name: "ECDSA", hash: "SHA-256" },
+    kp.privateKey,
+    new TextEncoder().encode(canonical)
+  );
+  const publicKeyJwk = await crypto.subtle.exportKey("jwk", kp.publicKey);
+  return {
+    payload,
+    sha256,
+    ecdsaP256Signature: bytesToBase64(new Uint8Array(sigBuf)),
+    publicKeyJwk,
+  };
 }
 
-export async function verifyReceipt(receipt: SignedReceipt): Promise<{ valid: boolean; expected: string; actual: string }> {
+export async function verifyReceipt(
+  receipt: SignedReceipt
+): Promise<{ valid: boolean; hashValid: boolean; signatureValid: boolean; expected: string; actual: string }> {
   const canonical = canonicalStringify(receipt.payload);
   const actual = await sha256Hex(canonical);
+  const hashValid = actual === receipt.sha256;
+
+  let signatureValid = true;
+  if (receipt.ecdsaP256Signature && receipt.publicKeyJwk) {
+    try {
+      const pubKey = await crypto.subtle.importKey(
+        "jwk",
+        receipt.publicKeyJwk,
+        { name: "ECDSA", namedCurve: "P-256" },
+        false,
+        ["verify"]
+      );
+      const sigBytes = base64ToBytes(receipt.ecdsaP256Signature);
+      signatureValid = await crypto.subtle.verify(
+        { name: "ECDSA", hash: "SHA-256" },
+        pubKey,
+        sigBytes.buffer as ArrayBuffer,
+        new TextEncoder().encode(canonical)
+      );
+    } catch {
+      signatureValid = false;
+    }
+  }
+
   return {
-    valid: actual === receipt.sha256,
+    valid: hashValid && signatureValid,
+    hashValid,
+    signatureValid,
     expected: receipt.sha256,
     actual,
   };
