@@ -82,10 +82,16 @@ test("Web Crypto SHA-256 receipt detects 1-byte tampering", async () => {
   assert.notEqual(bad.expected, bad.actual);
 });
 
-test("Live NIH PubChem PUG-REST CORS API returns Chloroform CID 6212 and formula CHCl3", async () => {
-  const res = await fetch(
-    "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/chloroform/property/MolecularFormula,MolecularWeight,IUPACName/JSON"
-  );
+test("Live NIH PubChem PUG-REST CORS API returns Chloroform CID 6212 and formula CHCl3", async (t) => {
+  let res;
+  try {
+    res = await fetch(
+      "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/chloroform/property/MolecularFormula,MolecularWeight,IUPACName/JSON"
+    );
+  } catch {
+    t.skip("Network/DNS unavailable in this environment");
+    return;
+  }
   assert.equal(res.status, 200);
   const data = await res.json();
   const prop = data?.PropertyTable?.Properties?.[0];
