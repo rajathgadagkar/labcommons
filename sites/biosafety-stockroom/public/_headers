@@ -23,4 +23,5 @@
   Content-Type: application/json; charset=utf-8
 
 /bridge/*
+  Access-Control-Allow-Origin: *
   Content-Security-Policy: frame-ancestors *
